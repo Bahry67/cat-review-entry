@@ -1,72 +1,33 @@
-// Cat one-line review entry writer.
+// Cat Review resubmission — make.fun one-liner bounty
+// slug: u-azazex-your-cat-s-one-line-review-of-your-life-101bca70
 //
-// The bounty asks for a single line that reads like a cat reviewing
-// its human's life. The submission gate is narrow on purpose: the
-// text must fit inside a small character budget, stay on one line,
-// and contain something besides blank space. Two sentences are fine
-// here, so a short verdict followed by the reasoning still passes.
+// The cat grades its human like a hotel: generous marks for service,
+// one star withheld for the vacuum cleaner, whose noise is remembered
+// long after the carpet is clean.
 
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const ENTRY_TEXT: string =
-  "Two stars. Works all day to buy food he could hunt in ten minutes, then pays rent on a box smaller than mine and calls it ambition.";
+const REVIEW =
+  "Four stars. Opens my cans, warms my chair, apologizes when I trip him in the dark. Docked one star for the vacuum. Some betrayals echo.";
 
-// Gate numbers for this bounty, kept together so the checks below
-// read as a plain transcription of the rules.
-const GATE = {
-  minChars: 1,
-  maxChars: 199,
-} as const;
+const LIMIT = 199;
 
-// Count Unicode code points rather than UTF-16 units, so an emoji
-// or accented letter would still count as a single character.
-function countCodePoints(text: string): number {
-  return Array.from(text).length;
+function guard(text: string): string {
+  const size = [...text].length;
+  if (size < 1 || size > LIMIT) {
+    throw new Error(`review length ${size} outside 1..${LIMIT}`);
+  }
+  if (text.trim() === "") {
+    throw new Error("review is blank");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("review must stay on one line");
+  }
+  return text;
 }
 
-// A stray newline would quietly turn the one-liner into two lines,
-// so isolate that check: both Unix and Windows line endings count.
-function containsLineBreak(text: string): boolean {
-  return text.includes("\n") || text.includes("\r");
-}
-
-// Refuse to write anything that would fail the bounty gate. The
-// messages name the exact rule that broke so a failed run points
-// straight at the problem.
-function assertEntryPassesGate(text: string): void {
-  const length = countCodePoints(text);
-
-  if (length < GATE.minChars) {
-    throw new Error(
-      `entry is empty: the gate needs at least ${GATE.minChars} character(s)`,
-    );
-  }
-  if (length > GATE.maxChars) {
-    throw new Error(
-      `entry runs ${length} characters, past the ${GATE.maxChars}-character ceiling`,
-    );
-  }
-  if (containsLineBreak(text)) {
-    throw new Error("entry spills onto more than one line; keep it to a single line");
-  }
-  if (text.trim().length === 0) {
-    throw new Error("entry is only whitespace; the gate wants actual words");
-  }
-}
-
-function main(): void {
-  assertEntryPassesGate(ENTRY_TEXT);
-
-  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-  fs.mkdirSync(outputDir, { recursive: true });
-
-  const target = path.join(outputDir, "entry.txt");
-  fs.writeFileSync(target, ENTRY_TEXT, "utf8");
-
-  console.log(
-    `wrote ${countCodePoints(ENTRY_TEXT)} characters to ${target}`,
-  );
-}
-
-main();
+const dir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, "entry.txt"), guard(REVIEW), "utf8");
+console.log("entry.txt written");
